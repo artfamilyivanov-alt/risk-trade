@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Risk Management Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #F5F5F7;
+    --surface: #FFFFFF;
+    --surface2: #F5F5F7;
+    --border: rgba(0,0,0,0.08);
+    --text: #1D1D1F;
+    --muted: #86868B;
+    --blue: #0071E3;
+    --green: #34C759;
+    --red: #FF3B30;
+    --orange: #FF9500;
+    --yellow: #FFCC00;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .wrap { width: 100%; max-width: 540px; }
+
+  .header { margin-bottom: 20px; }
+  .header h1 { font-size: 24px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+  .header p { font-size: 13px; color: var(--muted); margin-top: 3px; font-weight: 400; }
+
+  /* Segmented control — Apple style */
+  .segmented { background: rgba(0,0,0,0.06); border-radius: 10px; padding: 3px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-bottom: 20px; }
+  .seg-btn { background: transparent; border: none; border-radius: 8px; color: var(--muted); font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 500; padding: 8px; cursor: pointer; transition: all 0.2s; }
+  .seg-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.12), 0 0 0 0.5px rgba(0,0,0,0.08); font-weight: 600; }
+
+  /* Card */
+  .card { background: var(--surface); border-radius: 16px; padding: 20px; margin-bottom: 12px; }
+  .card-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; }
+
+  /* Fields */
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .input-wrap { position: relative; }
+  .input-suffix { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--muted); pointer-events: none; font-weight: 400; }
+  input[type="number"] {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); font-family: 'Inter', sans-serif;
+    font-size: 15px; font-weight: 500; padding: 10px 36px 10px 13px;
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    -moz-appearance: textfield; appearance: none;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0,113,227,0.15); }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .section-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; }
+
+  /* Button */
+  .calc-btn { width: 100%; background: var(--blue); border: none; border-radius: 12px; color: #fff; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; padding: 14px; cursor: pointer; transition: all 0.2s; letter-spacing: -0.2px; }
+  .calc-btn:hover { background: #0077ED; }
+  .calc-btn:active { background: #006CD6; transform: scale(0.99); }
+
+  /* Results */
+  .results { display: none; margin-top: 12px; }
+  .results.visible { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .result-card { background: var(--surface); border-radius: 14px; padding: 14px 16px; }
+  .result-card.full { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .result-label { font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .result-value { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: var(--text); }
+  .result-value.blue { color: var(--blue); }
+  .result-value.green { color: var(--green); }
+  .result-value.red { color: var(--red); }
+  .result-value.orange { color: var(--orange); }
+  .result-sub { font-size: 11px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+
+  /* Progress bar Apple style */
+  .progress-card { background: var(--surface); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .progress-label { font-size: 13px; font-weight: 500; }
+  .progress-pct { font-size: 13px; font-weight: 600; }
+  .progress-bg { height: 6px; background: rgba(0,0,0,0.08); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.5s cubic-bezier(0.25,0.46,0.45,0.94), background 0.3s; }
+
+  /* Alert */
+  .alert-card { border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; display: none; }
+  .alert-card.visible { display: flex; align-items: flex-start; gap: 10px; }
+  .alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .alert-text { font-size: 13px; font-weight: 500; line-height: 1.4; }
+  .alert-card.safe { background: rgba(52,199,89,0.08); }
+  .alert-card.safe .alert-text { color: #1A7F37; }
+  .alert-card.warning { background: rgba(255,149,0,0.1); }
+  .alert-card.warning .alert-text { color: #A05C00; }
+  .alert-card.danger { background: rgba(255,59,48,0.08); }
+  .alert-card.danger .alert-text { color: #C0392B; }
+
+  /* PropFirm hidden */
+  .pf-section { display: none; }
+  .pf-section.visible { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>Risk Management</h1>
+    <p>Daily loss limit & trade calculator</p>
+  </div>
+
+  <div class="segmented">
+    <button class="seg-btn active" onclick="setMode('normal', this)">Normal Trader</button>
+    <button class="seg-btn" onclick="setMode('propfirm', this)">Prop Firm</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Account</div>
+    <div class="fields">
+      <div class="field">
+        <label>Balance</label>
+        <div class="input-wrap">
+          <input type="number" id="balance" value="10000" min="1">
+          <span class="input-suffix">$</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Risk Per Trade</label>
+        <div class="input-wrap">
+          <input type="number" id="risk-per-trade" value="1" min="0.1" max="10" step="0.1">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Daily Loss Limit</label>
+        <div class="input-wrap">
+          <input type="number" id="daily-loss-limit" value="3" min="0.1" step="0.1">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Loss Today</label>
+        <div class="input-wrap">
+          <input type="number" id="loss-today" value="0" min="0">
+          <span class="input-suffix">$</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card pf-section" id="pf-card">
+    <div class="card-title">Prop Firm Rules</div>
+    <div class="fields">
+      <div class="field">
+        <label>Max Daily Loss</label>
+        <div class="input-wrap">
+          <input type="number" id="pf-max-daily" value="5" min="0.1" step="0.1">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Max Drawdown</label>
+        <div class="input-wrap">
+          <input type="number" id="pf-max-drawdown" value="10" min="0.1" step="0.1">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Current Drawdown</label>
+        <div class="input-wrap">
+          <input type="number" id="pf-current-drawdown" value="0" min="0" step="0.1">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Profit Target</label>
+        <div class="input-wrap">
+          <input type="number" id="pf-target" value="10" min="0.1" step="0.1">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+      <div class="field full">
+        <label>Current Profit</label>
+        <div class="input-wrap">
+          <input type="number" id="pf-current-profit" value="0" min="0" step="0.1">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">Calculate</button>
+
+  <div class="results" id="results">
+    <div style="margin-top: 12px;">
+
+      <div class="result-grid">
+        <div class="result-card">
+          <div class="result-label">Max Trades Today</div>
+          <div class="result-value blue" id="max-trades">—</div>
+          <div class="result-sub" id="max-trades-sub">trades</div>
+        </div>
+        <div class="result-card">
+          <div class="result-label">Trades Remaining</div>
+          <div class="result-value green" id="trades-remaining">—</div>
+          <div class="result-sub">before limit</div>
+        </div>
+        <div class="result-card">
+          <div class="result-label">Daily Limit</div>
+          <div class="result-value red" id="daily-limit-usd">—</div>
+          <div class="result-sub" id="daily-limit-pct">of account</div>
+        </div>
+        <div class="result-card">
+          <div class="result-label">Remaining Budget</div>
+          <div class="result-value orange" id="remaining-budget">—</div>
+          <div class="result-sub">can still lose</div>
+        </div>
+        <div class="result-card full">
+          <div>
+            <div class="result-label">Risk Per Trade</div>
+            <div class="result-sub" id="risk-sub">of account</div>
+          </div>
+          <div class="result-value" id="risk-usd" style="font-size:26px;">—</div>
+        </div>
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-header">
+          <span class="progress-label">Daily Loss Used</span>
+          <span class="progress-pct" id="loss-pct-text">0%</span>
+        </div>
+        <div class="progress-bg">
+          <div class="progress-fill" id="loss-bar"></div>
+        </div>
+      </div>
+
+      <!-- PropFirm results -->
+      <div class="pf-section" id="pf-results">
+        <div class="result-grid">
+          <div class="result-card">
+            <div class="result-label">Drawdown Used</div>
+            <div class="result-value red" id="pf-drawdown-val">—</div>
+            <div class="result-sub" id="pf-drawdown-rem">remaining</div>
+          </div>
+          <div class="result-card">
+            <div class="result-label">Profit Progress</div>
+            <div class="result-value green" id="pf-profit-val">—</div>
+            <div class="result-sub" id="pf-profit-rem">to target</div>
+          </div>
+        </div>
+        <div class="progress-card">
+          <div class="progress-header">
+            <span class="progress-label">Drawdown Risk</span>
+            <span class="progress-pct" id="pf-dd-pct">0%</span>
+          </div>
+          <div class="progress-bg"><div class="progress-fill" id="pf-dd-bar"></div></div>
+        </div>
+        <div class="progress-card">
+          <div class="progress-header">
+            <span class="progress-label">Profit Target</span>
+            <span class="progress-pct" id="pf-profit-pct">0%</span>
+          </div>
+          <div class="progress-bg"><div class="progress-fill" id="pf-profit-bar" style="background: var(--green);"></div></div>
+        </div>
+      </div>
+
+      <div class="alert-card" id="alert">
+        <div class="alert-icon" id="alert-icon"></div>
+        <div class="alert-text" id="alert-text"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentMode = 'normal';
+
+  function setMode(mode, btn) {
+    currentMode = mode;
+    document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const show = mode === 'propfirm';
+    document.getElementById('pf-card').classList.toggle('visible', show);
+    document.getElementById('pf-results').classList.toggle('visible', show);
+    document.getElementById('results').classList.remove('visible');
+  }
+
+  function setAlert(type, icon, text) {
+    const el = document.getElementById('alert');
+    el.className = 'alert-card visible ' + type;
+    document.getElementById('alert-icon').textContent = icon;
+    document.getElementById('alert-text').textContent = text;
+  }
+
+  function setBar(id, pct, thresholds) {
+    const bar = document.getElementById(id);
+    bar.style.width = Math.min(pct, 100) + '%';
+    if (pct < (thresholds[0] || 50)) bar.style.background = '#34C759';
+    else if (pct < (thresholds[1] || 80)) bar.style.background = '#FF9500';
+    else bar.style.background = '#FF3B30';
+  }
+
+  function calculate() {
+    const balance = parseFloat(document.getElementById('balance').value);
+    const riskPct = parseFloat(document.getElementById('risk-per-trade').value);
+    const dailyLossPct = parseFloat(document.getElementById('daily-loss-limit').value);
+    const lossToday = parseFloat(document.getElementById('loss-today').value) || 0;
+
+    const riskUSD = (balance * riskPct) / 100;
+    const dailyLimitUSD = (balance * dailyLossPct) / 100;
+    const remainingBudget = Math.max(0, dailyLimitUSD - lossToday);
+    const maxTrades = Math.floor(dailyLimitUSD / riskUSD);
+    const tradesRemaining = Math.max(0, Math.floor(remainingBudget / riskUSD));
+    const lossPctUsed = (lossToday / dailyLimitUSD) * 100;
+
+    document.getElementById('max-trades').textContent = maxTrades;
+    document.getElementById('max-trades-sub').textContent = `at ${riskPct}% risk`;
+    document.getElementById('trades-remaining').textContent = tradesRemaining;
+    document.getElementById('daily-limit-usd').textContent = '$' + dailyLimitUSD.toFixed(0);
+    document.getElementById('daily-limit-pct').textContent = dailyLossPct + '% of account';
+    document.getElementById('remaining-budget').textContent = '$' + remainingBudget.toFixed(0);
+    document.getElementById('risk-usd').textContent = '$' + riskUSD.toFixed(0);
+    document.getElementById('risk-sub').textContent = riskPct + '% · $' + balance.toLocaleString();
+    document.getElementById('loss-pct-text').textContent = Math.min(lossPctUsed, 100).toFixed(0) + '%';
+    setBar('loss-bar', lossPctUsed, [50, 80]);
+
+    if (tradesRemaining === 0) {
+      setAlert('danger', '🛑', 'Daily loss limit reached. Stop trading and protect your account. Come back tomorrow.');
+    } else if (lossPctUsed >= 80) {
+      setAlert('warning', '⚠️', 'You are close to your daily limit. Consider stopping for today.');
+    } else if (tradesRemaining <= 1) {
+      setAlert('warning', '⚠️', 'Only 1 trade remaining today. Be selective or stop here.');
+    } else {
+      setAlert('safe', '✅', 'Within safe risk parameters. Stay disciplined and follow your plan.');
+    }
+
+    if (currentMode === 'propfirm') {
+      const pfMaxDrawdown = parseFloat(document.getElementById('pf-max-drawdown').value);
+      const pfCurrentDrawdown = parseFloat(document.getElementById('pf-current-drawdown').value) || 0;
+      const pfTarget = parseFloat(document.getElementById('pf-target').value);
+      const pfCurrentProfit = parseFloat(document.getElementById('pf-current-profit').value) || 0;
+
+      const drawdownRem = Math.max(0, pfMaxDrawdown - pfCurrentDrawdown);
+      const profitRem = Math.max(0, pfTarget - pfCurrentProfit);
+      const ddPct = (pfCurrentDrawdown / pfMaxDrawdown) * 100;
+      const profitPct = (pfCurrentProfit / pfTarget) * 100;
+
+      document.getElementById('pf-drawdown-val').textContent = pfCurrentDrawdown.toFixed(1) + '%';
+      document.getElementById('pf-drawdown-rem').textContent = drawdownRem.toFixed(1) + '% remaining';
+      document.getElementById('pf-profit-val').textContent = pfCurrentProfit.toFixed(1) + '%';
+      document.getElementById('pf-profit-rem').textContent = profitRem.toFixed(1) + '% to target';
+      document.getElementById('pf-dd-pct').textContent = ddPct.toFixed(0) + '%';
+      document.getElementById('pf-profit-pct').textContent = profitPct.toFixed(0) + '%';
+      setBar('pf-dd-bar', ddPct, [50, 80]);
+      document.getElementById('pf-profit-bar').style.width = Math.min(profitPct, 100) + '%';
+
+      if (ddPct >= 90) {
+        setAlert('danger', '🛑', 'Drawdown critical! One more losing trade could fail your challenge. Stop immediately.');
+      } else if (pfCurrentProfit >= pfTarget) {
+        setAlert('safe', '🎉', 'Profit target reached! Consider requesting a payout or stop trading to protect your gains.');
+      }
+    }
+
+    document.getElementById('results').classList.add('visible');
+  }
+</script>
+</body>
+</html>
